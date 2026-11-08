@@ -1,6 +1,8 @@
 # Surface Pro 9 (Intel)
 { lib, pkgs, ... }:
 {
+  imports = [ ../../nix-cache/client.nix ];
+
   hardware.microsoft-surface.kernelVersion = "stable";
   boot.supportedFilesystems.zfs = lib.mkForce false;
   boot.kernelPatches = [{

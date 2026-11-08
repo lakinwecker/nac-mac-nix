@@ -5,7 +5,44 @@ compiling it again. The cache lives on the SATA backup pool, not on trunkie's
 root disk, and is reachable over the nebula mesh so roaming laptops get it from
 anywhere.
 
-**Status: planned, not implemented.** Open decisions are listed at the end.
+**Status: stage 1 live — a static signed cache, not attic.** Everything below
+"Stage 1" is the attic plan, still open. Open decisions are listed at the end.
+
+## Stage 1: static cache
+
+The simple version, there for souris and harry, which are too slow to build
+their own kernels and closures:
+
+- `./cache.sh init` creates the `nix-cache` subvolume on the pool, owned by
+  lakin, and `nix-cache-info` (`Priority: 30`, ahead of cache.nixos.org's 40).
+  If the password store has no key yet it generates one and stores it as
+  `lakin.ca/nix-cache/trunkie-cache-1/{secret-key,public-key}`. The key never
+  sits on disk outside the store, so it travels wherever the store syncs.
+- `./cache.sh push <host>...` builds each host's toplevel on trunkie and
+  `nix copy`s the full closure into the cache as a `file://` binary cache,
+  signed on the way in. The secret key is read from the store into
+  `$XDG_RUNTIME_DIR` for the duration of the push. No sudo.
+- `nix-cache/server.nix` (trunkie) serves the directory with nginx on 8080,
+  open on `enp5s0` (LAN) and `nebula1`.
+- `nix-cache/client.nix` (souris, harry) lists trunkie twice, by LAN address
+  `192.168.50.15` and by nebula address `172.16.100.7`, so a host without a
+  working nebula still gets the cache at home. Whichever is unreachable is
+  skipped after the 5 s `connect-timeout`.
+
+The pool is opened by hand (`./backup.sh open`). With it closed nginx returns
+404 for `nix-cache-info` and clients skip the cache and go to upstream, so a
+locked pool costs nothing. `cache.sh` refuses to push unless the pool is
+mounted, so it never writes into the empty mountpoint on root.
+
+A client's running daemon only learns the cache once a config carrying
+`client.nix` is active. The first switch on a new client therefore passes it
+on the command line:
+
+```
+sudo nixos-rebuild switch --flake .#<host> --option extra-substituters http://172.16.100.7:8080 --option extra-trusted-public-keys <key from ./cache.sh key>
+```
+
+Moving to attic later changes only the URL and key in `client.nix`.
 
 ## Does this pay off on spinning disks?
 

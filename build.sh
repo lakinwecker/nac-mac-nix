@@ -5,6 +5,14 @@ hosts=($(nix eval --raw --extra-experimental-features nix-command \
   --file machines.nix --apply 'x: builtins.concatStringsSep " " (builtins.attrNames x)'))
 nix_cmd=(nix --extra-experimental-features 'nix-command flakes')
 inhibit=(systemd-inhibit --what=idle --who=build.sh --why "NixOS build in progress")
+cache_setting() {
+  "${nix_cmd[@]}" eval --raw --file nix-cache/client.nix --apply "m: toString (m {}).nix.settings.$1"
+}
+cache_opts=(
+  --option extra-substituters "$(cache_setting substituters)"
+  --option extra-trusted-public-keys "$(cache_setting trusted-public-keys)"
+  --option connect-timeout "$(cache_setting connect-timeout)"
+)
 
 usage() {
   cat >&2 <<EOF
@@ -368,20 +376,21 @@ for host in "${targets[@]}"; do
     --build)
       echo "Building ${host} toplevel..."
       "${inhibit[@]}" "${nix_cmd[@]}" build \
-        ".#nixosConfigurations.${host}.config.system.build.toplevel"
+        ".#nixosConfigurations.${host}.config.system.build.toplevel" \
+        "${cache_opts[@]}"
       echo "Done: ./result"
       ;;
     --switch)
       echo "Switching ${host}..."
-      "${inhibit[@]}" sudo nixos-rebuild switch --flake ".#${host}"
+      "${inhibit[@]}" sudo nixos-rebuild switch --flake ".#${host}" "${cache_opts[@]}"
       ;;
     --boot)
       echo "Setting ${host} for next boot..."
-      "${inhibit[@]}" sudo nixos-rebuild boot --flake ".#${host}"
+      "${inhibit[@]}" sudo nixos-rebuild boot --flake ".#${host}" "${cache_opts[@]}"
       ;;
     --test)
       echo "Testing ${host} (activate without boot entry)..."
-      "${inhibit[@]}" sudo nixos-rebuild test --flake ".#${host}"
+      "${inhibit[@]}" sudo nixos-rebuild test --flake ".#${host}" "${cache_opts[@]}"
       ;;
     --dry)
       echo "Dry-run evaluating ${host}..."

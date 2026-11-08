@@ -1,6 +1,8 @@
 # Threadripper 1950X desktop — 3-disk layout, see ./disko-config.nix
 { pkgs, lib, ... }:
 {
+  imports = [ ../../nix-cache/server.nix ];
+
   hardware.amdgpu.initrd.enable = true;
 
   environment.systemPackages = with pkgs; [

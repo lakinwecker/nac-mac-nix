@@ -1,7 +1,7 @@
 # Dell XPS 13 9370 (Kaby Lake R, Intel UHD 620) — Anita's laptop
 { pkgs, lib, ... }:
 {
-  imports = [ ../../anita-installed-programs.nix ];
+  imports = [ ../../anita-installed-programs.nix ../../nix-cache/client.nix ];
 
   programs.fish.enable = true;
   users.defaultUserShell = lib.mkForce pkgs.fish;

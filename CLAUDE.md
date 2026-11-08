@@ -31,9 +31,13 @@ and what is backed up where: [docs/trunkie-plan.md](docs/trunkie-plan.md).
 
 ## Binary cache
 
-Planned, not built. attic on trunkie, storage on a 500GB subvolume of the SATA
-backup pool, served over nebula to the other hosts. Decision, trade-offs and
-open questions: [docs/binary-cache.md](docs/binary-cache.md).
+Stage 1 live: `./cache.sh push <host>...` builds on trunkie and copies the
+closure into a signed static cache on the backup pool (`/mnt/backup/nix-cache`),
+served by nginx on 8080 over the LAN (`192.168.50.15`) and nebula
+(`172.16.100.7`) (`nix-cache/server.nix`). The signing key lives in pass under
+`lakin.ca/nix-cache/`. souris and harry import `nix-cache/client.nix`. The pool
+must be open. attic is
+still the longer-term plan: [docs/binary-cache.md](docs/binary-cache.md).
 
 ## Architecture
 
