@@ -73,7 +73,10 @@ let
   hyprgrass = pkgs.hyprlandPlugins.hyprgrass.overrideAttrs (old: {
     version = "0.56.2-${builtins.substring 0 7 hyprgrassSrc.rev}";
     src = hyprgrassSrc;
-    buildInputs = (old.buildInputs or []) ++ [ pkgs.lua ];
+    buildInputs = map
+      (p: if (p.pname or "") == "wf-touch" then pkgs.callPackage "${hyprgrassSrc}/nix/wf-touch.nix" { } else p)
+      (old.buildInputs or [])
+      ++ [ pkgs.lua ];
   });
   hyprexpoConfig = ''
     hl.plugin.load("/etc/hypr/plugins/hyprexpo.so")
