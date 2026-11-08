@@ -24,10 +24,13 @@ their own kernels and closures:
   `$XDG_RUNTIME_DIR` for the duration of the push. No sudo.
 - `nix-cache/server.nix` (trunkie) serves the directory with nginx on 8080,
   open on `enp5s0` (LAN) and `nebula1`.
-- `nix-cache/client.nix` (souris, harry) lists trunkie twice, by LAN address
-  `192.168.50.15` and by nebula address `172.16.100.7`, so a host without a
-  working nebula still gets the cache at home. Whichever is unreachable is
-  skipped after the 5 s `connect-timeout`.
+- `nix-cache/client.nix` (souris) trusts the key and adds trunkie's LAN
+  address `192.168.50.15`, with a 5 s `connect-timeout`. It is also what
+  `build.sh` passes on the command line to every build and switch.
+- `nix-cache/nebula-client.nix` (harry) adds the nebula address `172.16.100.7`
+  on top, for hosts that have a working nebula and roam off the LAN. souris
+  has no nebula, and listing an address nix cannot reach costs retries on
+  every nix invocation.
 
 The pool is opened by hand (`./backup.sh open`). With it closed nginx returns
 404 for `nix-cache-info` and clients skip the cache and go to upstream, so a
