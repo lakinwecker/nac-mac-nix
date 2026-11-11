@@ -20,6 +20,7 @@ let
     "theme-toggle"
     "toggle-keeb"
     "rotate-screen"
+    "orientation-lock"
     "no-idle"
     "power-mode"
     "gpu-mode"

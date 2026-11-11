@@ -117,10 +117,30 @@ Gotchas found during the migration:
   `plugin.dynamic_cursors.shake.threshold`. `hyprctl getoption` still reports
   the legacy colon/hyphen name, which makes this easy to get backwards — check
   it live with `hyprctl eval` plus `getoption` rather than assuming.
+- hyprgrass renamed its whole namespace for Lua: `plugin:touch_gestures:*`
+  became `plugin.hyprgrass.*`, and only `sensitivity`, `long_press_delay`,
+  `edge_margin`, `resize_on_border_long_press` and `debug.send_cancel` survive.
+  `workspace_swipe`, `workspace_swipe_fingers`, `workspace_swipe_edge` and
+  `emulate_touchpad_swipe` are gone — use `hl.plugin.hyprgrass.gesture()`
+  (same action names as `hl.gesture`) instead. `workspace_swipe_cancel_ratio`
+  moves to hyprland's own `gestures` section, since hyprgrass's `"workspace"`
+  action *is* hyprland's `CWorkspaceSwipeGesture`. The plugin source ships the
+  details in `docs/lua_migration.md` and `docs/configuration.md`.
+- hyprexpo (the sandwichfarm fork, both the v0.55.4 and v0.56.0 pins) renamed
+  upstream's single `gap_size` to `gaps_in` (spacing between tiles) + `gaps_out`
+  (outer margin, default 0). No compat alias.
 - Plugins load *after* the first config pass, so their keys are unknown then;
   `handlePluginLoads()` calls `reload()` and the values apply on the second
-  pass. That means `--verify-config` cannot validate plugin keys at all — a
-  wrong one is silently ignored at runtime, leaving plugin defaults in place.
+  pass. That means `--verify-config` cannot validate plugin keys at all: it
+  never dlopens the plugins, so it reports *every* `plugin.*` key as unknown
+  and a genuinely wrong one is indistinguishable from a correct one.
+- To actually check plugin keys, use the running session, which has them
+  loaded: `hyprctl configerrors` lists only the keys that are still wrong on
+  the second pass, and `hyprctl getoption plugin:<name>:<key>` (legacy
+  colon form) prints `no such option` for a bad key versus the value plus
+  `set: true/false` for a real one. A wrong key is *not* silently dropped —
+  `configerrors` keeps reporting it, which is the "unknown config key" banner
+  that shows up at session start.
 
 ## Conventions
 

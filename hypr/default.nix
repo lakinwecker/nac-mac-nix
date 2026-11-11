@@ -11,10 +11,49 @@ let
     fi
     exec ${pkgs.hyprland}/bin/start-hyprland
   '';
+  # Tablet-only bar toggles: on-screen keyboard and rotation lock. Gated on
+  # hyprgrass, which is the touchscreen marker in machines.nix -- a rotation
+  # lock is meaningless on a host with no accelerometer. These are substituted
+  # into base.toml rather than concatenated as a fragment because the layout
+  # entry has to go *inside* the `right = [...]` array, and TOML arrays cannot
+  # be extended by appending another block. Same @placeholder@ approach as
+  # @icons@ in wlogout.css.
+  #
+  # `command` feeds the label, `left-click` performs the action, and
+  # `on-action` re-runs the status probe immediately so the glyph flips on tap
+  # instead of lagging until the next poll.
+  tabletButtons = lib.optionalString hyprgrassEnabled ''
+        { name = "thumb-toggles", modules = [
+            "custom-keyboard-toggle",
+            "custom-orientation-lock",
+        ] },'';
+  tabletModules = lib.optionalString hyprgrassEnabled ''
+    [[modules.custom]]
+    id = "keyboard-toggle"
+    command = "/etc/user-bin/toggle-keeb status"
+    interval-ms = 2000
+    format = "{{ output }}"
+    icon-show = false
+    tooltip-format = "Toggle the on-screen keyboard"
+    left-click = "/etc/user-bin/toggle-keeb toggle"
+    on-action = "/etc/user-bin/toggle-keeb status"
+
+    [[modules.custom]]
+    id = "orientation-lock"
+    command = "/etc/user-bin/orientation-lock status"
+    interval-ms = 2000
+    format = "{{ output }}"
+    icon-show = false
+    tooltip-format = "Screen orientation -- click to lock/unlock auto-rotate"
+    left-click = "/etc/user-bin/orientation-lock toggle"
+    on-action = "/etc/user-bin/orientation-lock status"'';
   # base.toml + a per-mode palette block; theme-toggle swaps the whole file.
   mkWayleConfig = name: palette:
     pkgs.runCommand name { } ''
-      cat ${./wayle/base.toml} ${palette} > $out
+      substitute ${./wayle/base.toml} base.toml \
+        --replace-fail '@tablet_buttons@' ${lib.escapeShellArg tabletButtons} \
+        --replace-fail '@tablet_modules@' ${lib.escapeShellArg tabletModules}
+      cat base.toml ${palette} > $out
     '';
   wayleDark  = mkWayleConfig "wayle-config-dark.toml"  ./wayle/palette-dark.toml;
   wayleLight = mkWayleConfig "wayle-config-light.toml" ./wayle/palette-light.toml;

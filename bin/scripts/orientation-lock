@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Lock / unlock screen auto-rotation.
+#
+# iio-hyprland watches the accelerometer and rotates eDP-1 to match how the
+# tablet is held. "Locking" the orientation just means stopping iio-hyprland:
+# the screen stays at whatever transform it currently has and no longer
+# follows the sensor. "Unlocking" restarts it so it tracks the sensor again.
+#
+# Usage:
+#   orientation-lock status   # print a glyph for the wayle bar module
+#   orientation-lock toggle   # flip between locked and auto-rotate
+#   orientation-lock lock     # stop auto-rotation (freeze current orientation)
+#   orientation-lock unlock   # resume auto-rotation
+set -euo pipefail
+
+# Hyprland/wayle spawn this with a minimal PATH — make NixOS tools findable.
+export PATH="/run/wrappers/bin:/run/current-system/sw/bin:/etc/profiles/per-user/$USER/bin:${PATH:-}"
+
+MONITOR="${IIO_MONITOR:-eDP-1}"
+
+# Glyphs (FiraCode Nerd Font). Written as bash \u escapes, not literal
+# characters: these codepoints live in the Private Use Area and get silently
+# stripped from source files, which is exactly how the first version of this
+# script shipped with two empty strings and a blank bar button.
+#   locked = nf-fa-lock    (U+F023) — orientation frozen
+#   auto   = nf-fa-refresh (U+F021) — following the accelerometer
+GLYPH_LOCKED=$'\uf023'
+GLYPH_AUTO=$'\uf021'
+
+is_running() { pgrep -x iio-hyprland >/dev/null 2>&1; }
+
+start_iio() {
+  is_running && return 0
+  iio-hyprland "$MONITOR" >/dev/null 2>&1 &
+  disown
+}
+
+stop_iio() { pkill -x iio-hyprland 2>/dev/null || true; }
+
+case "${1:-status}" in
+  status)
+    if is_running; then echo "$GLYPH_AUTO"; else echo "$GLYPH_LOCKED"; fi
+    ;;
+  toggle)
+    if is_running; then
+      stop_iio
+      command -v notify-send >/dev/null 2>&1 && notify-send -t 1500 "Orientation locked" || true
+    else
+      start_iio
+      command -v notify-send >/dev/null 2>&1 && notify-send -t 1500 "Orientation auto-rotate" || true
+    fi
+    ;;
+  lock)   stop_iio ;;
+  unlock) start_iio ;;
+  *)
+    echo "Usage: orientation-lock {status|toggle|lock|unlock}" >&2
+    exit 1
+    ;;
+esac

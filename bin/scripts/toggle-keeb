@@ -1,3 +1,43 @@
 #!/usr/bin/env bash
-echo "$(date): toggle-keeb triggered" >> /tmp/toggle-keeb.log
-pkill wvkbd-mobintl || wvkbd-mobintl -H 400 -L 300
+# Show / hide the on-screen keyboard (wvkbd), for tablet use on harry.
+#
+# Usage:
+#   toggle-keeb          # flip the keyboard on or off
+#   toggle-keeb status   # print a glyph for the wayle bar module
+set -euo pipefail
+
+# Hyprland/wayle spawn this with a minimal PATH — make NixOS tools findable.
+export PATH="/run/wrappers/bin:/run/current-system/sw/bin:/etc/profiles/per-user/$USER/bin:${PATH:-}"
+
+# Glyphs (FiraCode Nerd Font). Written as bash \u escapes, not literal
+# characters: these codepoints live in the Private Use Area and have been
+# silently stripped from these files before, leaving the bar module blank.
+#   shown  = nf-fa-keyboard_o (U+F11C) — keyboard is up
+#   hidden = nf-fa-terminal   (U+F120) — keyboard is stowed
+GLYPH_SHOWN=$'\uf11c'
+GLYPH_HIDDEN=$'\uf120'
+
+is_running() { pgrep -x wvkbd-mobintl >/dev/null 2>&1; }
+
+case "${1:-toggle}" in
+  status)
+    if is_running; then echo "$GLYPH_SHOWN"; else echo "$GLYPH_HIDDEN"; fi
+    ;;
+  toggle)
+    # Only the toggle path logs; `status` is polled every couple of seconds by
+    # the bar and would otherwise grow this file without bound.
+    echo "$(date): toggle-keeb triggered" >> /tmp/toggle-keeb.log
+    if is_running; then
+      pkill -x wvkbd-mobintl || true
+    else
+      wvkbd-mobintl -H 400 -L 300 >/dev/null 2>&1 &
+      disown
+    fi
+    ;;
+  show)  is_running || { wvkbd-mobintl -H 400 -L 300 >/dev/null 2>&1 & disown; } ;;
+  hide)  pkill -x wvkbd-mobintl 2>/dev/null || true ;;
+  *)
+    echo "Usage: toggle-keeb {toggle|status|show|hide}" >&2
+    exit 1
+    ;;
+esac

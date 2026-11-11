@@ -27,6 +27,9 @@ left = [
 center = ["media"]
 right = [
     "custom-screenshot",
+    # Tablet-only toggles, substituted in by hypr/default.nix on touchscreen
+    # hosts and empty everywhere else. The group name becomes a CSS id.
+@tablet_buttons@
     "volume",
     "network",
     "bluetooth",
@@ -98,6 +101,8 @@ format = "{{ output }}"
 icon-show = false
 label-color = "yellow"
 button-bg-color = "transparent"
+
+@tablet_modules@
 
 [modules.hyprland-workspaces]
 min-workspace-count = 15
