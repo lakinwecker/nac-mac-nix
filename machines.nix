@@ -121,6 +121,12 @@
       -- By name, not monitor ID: the KVM hotplug above renumbers the IDs.
       hl.bind("SUPER + ALT + 1", hl.dsp.workspace.move({ monitor = "HDMI-A-1" }))
       hl.bind("SUPER + ALT + 2", hl.dsp.workspace.move({ monitor = "DP-1" }))
+
+      hl.config({
+          xwayland = {
+              force_zero_scaling = true,
+          },
+      })
     '';
     extraModules = [
       ./gh-extensions

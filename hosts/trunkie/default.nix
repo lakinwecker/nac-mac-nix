@@ -12,6 +12,12 @@
     lutris
   ];
 
+  programs.steam.package = pkgs.steam.override {
+    extraEnv = {
+      STEAM_FORCE_DESKTOPUI_SCALING = "1.25";
+    };
+  };
+
   services.btrfs.autoScrub = {
     enable = true;
     interval = "weekly";
