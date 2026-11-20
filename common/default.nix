@@ -7,6 +7,9 @@
     enableNotifications = true;
   };
 
+  # Signals init to power off on any power-button event, bypassing logind.
+  boot.blacklistedKernelModules = [ "tiny_power_button" ];
+
   imports = [
     ./networking.nix
     ./desktop.nix
