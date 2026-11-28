@@ -3,7 +3,11 @@ let
   # Trusted devices skip per-profile authorization prompts on every connect.
   trustedDevices = {
     "MOMENTUM 4" = "80:C3:BA:62:0F:62";
+    "MOMENTUM TW 4" = "80:C3:BA:6C:91:8D";
     "MX Master 3S" = "DE:6A:6A:F8:14:82";
+    "MX Master 3S (roach)" = "DE:6A:6A:F8:14:83";
+    "Xbox Wireless Controller" = "44:16:22:47:6A:EA";
+    "Steam Controller" = "CA:7B:77:3B:DC:F9";
   };
 
   trustDevices = pkgs.writeShellScript "bluetooth-trust-devices" ''
