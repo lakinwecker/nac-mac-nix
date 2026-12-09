@@ -5,6 +5,10 @@
 
   hardware.amdgpu.initrd.enable = true;
 
+  boot.extraModprobeConfig = ''
+    options btusb enable_autosuspend=n
+  '';
+
   environment.systemPackages = with pkgs; [
     lm_sensors
     btrfs-progs

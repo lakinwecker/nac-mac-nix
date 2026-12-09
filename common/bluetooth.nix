@@ -7,8 +7,9 @@ let
     "MX Master 3S" = "DE:6A:6A:F8:14:82";
     "MX Master 3S (roach)" = "DE:6A:6A:F8:14:83";
     "Xbox Wireless Controller" = "44:16:22:47:6A:EA";
-    "Steam Controller" = "CA:7B:77:3B:DC:F9";
   };
+
+  trustedNamePrefixes = [ "Steam Ctrl" ];
 
   trustDevices = pkgs.writeShellScript "bluetooth-trust-devices" ''
     export PATH=${lib.makeBinPath [ pkgs.systemd pkgs.coreutils pkgs.gnugrep ]}
@@ -28,9 +29,24 @@ let
       done
     }
 
+    trustByName() {
+      prefix="$1"
+      for path in $(busctl tree org.bluez --list 2>/dev/null | grep -E '/dev_[0-9A-F_]+$'); do
+        [ "$(busctl get-property org.bluez "$path" org.bluez.Device1 Paired 2>/dev/null)" = "b true" ] || continue
+        name=$(busctl get-property org.bluez "$path" org.bluez.Device1 Name 2>/dev/null)
+        case "$name" in
+          "s \"$prefix"*)
+            busctl set-property org.bluez "$path" org.bluez.Device1 Trusted b true \
+              && echo "trusted $name at $path"
+            ;;
+        esac
+      done
+    }
+
     ${lib.concatStringsSep "\n" (lib.mapAttrsToList
       (label: mac: "trust ${lib.escapeShellArg mac} ${lib.escapeShellArg label}")
       trustedDevices)}
+    ${lib.concatMapStringsSep "\n" (prefix: "trustByName ${lib.escapeShellArg prefix}") trustedNamePrefixes}
   '';
 in
 {
