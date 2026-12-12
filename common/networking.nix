@@ -32,7 +32,7 @@
 
   networking.firewall.allowedTCPPorts = [ 4343 ];        # lan-mouse
   networking.firewall.allowedUDPPorts = [ 4343 4242 ];   # lan-mouse + nebula
-  networking.firewall.interfaces.nebula1.allowedTCPPorts = [ 3000 ];
+  networking.firewall.interfaces.nebula1.allowedTCPPorts = [ 3000 8000 ];
 
   services.openssh = {
     enable = true;
