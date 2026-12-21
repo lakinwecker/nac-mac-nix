@@ -28,9 +28,14 @@
     devenv.url = "github:cachix/devenv/v2.4.0";
     # No nixpkgs follows: that would miss the dull-ca cachix builds.
     golem.url = "github:dull-ca/golem";
+    # Slack TUI. Not in nixpkgs or any cache, so it builds locally either way.
+    slk = {
+      url = "github:gammons/slk/v0.61.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs, nixpkgs-claude, nixpkgs-firefox, devenv, golem, nixos-hardware, disko, hyprgrass-src, hypr-dynamic-cursors-src, hyprexpo-src, ... }:
+  outputs = { self, nixpkgs, nixpkgs-claude, nixpkgs-firefox, devenv, golem, slk, nixos-hardware, disko, hyprgrass-src, hypr-dynamic-cursors-src, hyprexpo-src, ... }:
   let
     machines = import ./machines.nix;
 
@@ -46,6 +51,14 @@
       nixpkgs.overlays = [
         (_final: prev: {
           golem-tools = golem.packages.${prev.stdenv.hostPlatform.system}.golem-tools;
+        })
+      ];
+    };
+
+    slkOverlay = { ... }: {
+      nixpkgs.overlays = [
+        (_final: prev: {
+          slk = slk.packages.${prev.stdenv.hostPlatform.system}.slk;
         })
       ];
     };
@@ -71,7 +84,7 @@
       ];
     };
 
-    commonModules = [ ./common devenvOverlay claudeOverlay golemOverlay firefoxOverlay ];
+    commonModules = [ ./common devenvOverlay claudeOverlay golemOverlay slkOverlay firefoxOverlay ];
     desktopModule = { hyprland = ./hypr; xfce = ./xfce; gnome = ./gnome; };
 
     mkHostModules = name: m:

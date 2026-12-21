@@ -45,6 +45,7 @@
     extraModules = [
       ./gh-extensions
       ./gh-dash
+      ./slk
       ({ ... }: {
         # In /etc rather than ~/.config — see the note on trunkie.
         environment.etc."lan-mouse/config.toml".text = ''
@@ -84,7 +85,7 @@
           kb_options = "altwin:swap_lalt_lwin,caps:backspace",
       })
     '';
-    extraModules = [ ./gh-extensions ./gh-dash ];
+    extraModules = [ ./gh-extensions ./gh-dash ./slk ];
   };
 
   trunkie = {
@@ -131,6 +132,7 @@
     extraModules = [
       ./gh-extensions
       ./gh-dash
+      ./slk
       ({ ... }: {
         # In /etc, not ~/.config: activation runs before /home is mounted, so a
         # home-written config is shadowed the moment /home mounts over it.
@@ -194,6 +196,7 @@
     extraModules = [
       ./gh-extensions
       ./gh-dash
+      ./slk
       ({ ... }: {
         # In /etc rather than ~/.config for the same reason as trunkie.
         environment.etc."lan-mouse/config.toml".text = ''
