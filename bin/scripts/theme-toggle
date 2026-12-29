@@ -39,8 +39,10 @@ dconf write "$scheme_key" "$gtk_scheme"
 dconf write "$theme_key" "$gtk_theme"
 
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
-  hyprctl keyword general:col.active_border "$hypr_active" >/dev/null
-  hyprctl keyword general:col.inactive_border "$hypr_inactive" >/dev/null
+  # `hyprctl keyword` is hyprlang-only and exits 0 without doing anything under
+  # the Lua config, so the borders silently kept the old palette.
+  . /etc/hypr/scripts/hypr-lua.sh
+  hypr_config "{ general = { col = { active_border = \"$hypr_active\", inactive_border = \"$hypr_inactive\" } } }"
 fi
 
 # Push to every running nvim via its auto-socket.

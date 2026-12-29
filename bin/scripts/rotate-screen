@@ -1,7 +1,25 @@
 #!/usr/bin/env bash
 # Cycle screen rotation: normal → 90° → 180° → 270° → normal
-STATE_FILE="/tmp/rotate-screen-state"
-current=$(cat "$STATE_FILE" 2>/dev/null || echo 0)
+#
+# Transform is read back off the monitor rather than kept in a state file, so a
+# manual rotation picks up wherever auto-rotate (iio-hyprland) left the screen.
+# iio-hyprland only reacts to orientation *changes*, so a manual transform
+# sticks until the tablet is physically turned.
+set -euo pipefail
+
+. /etc/hypr/scripts/hypr-lua.sh
+
+MONITOR="${1:-eDP-1}"
+
+current=$(hyprctl monitors -j | jq -r --arg m "$MONITOR" '.[] | select(.name==$m) | .transform')
+# Flipped transforms (4-7), and a monitor that did not match, restart the cycle
+# from normal.
+case "$current" in 0 | 1 | 2 | 3) ;; *) current=3 ;; esac
 next=$(( (current + 1) % 4 ))
-echo "$next" > "$STATE_FILE"
-hyprctl keyword monitor eDP-1,preferred,auto,1,transform,$next
+
+# Only `transform`: a partial monitor spec leaves mode/position/scale alone,
+# where the hyprlang-era `monitor=eDP-1,preferred,auto,1,transform,N` also reset
+# the scale to 1 on every rotation.
+hypr_monitor "{ output = \"$MONITOR\", transform = $next }"
+# Touch and pen follow the panel, same as iio-hyprland does for auto-rotate.
+hypr_config "{ input = { touchdevice = { transform = $next }, tablet = { transform = $next } } }"

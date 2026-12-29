@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Fails if anything still talks to Hyprland the hyprlang way; both banned forms
 # fail silently at runtime. See hypr/scripts/hypr-lua.sh.
+#
+# bin/scripts/* and hypr/scripts/* are matched by path, not suffix: the ones in
+# bin/scripts carry no extension (they are installed to /etc/user-bin under
+# their bare name) and so went unchecked, which is how `hyprctl keyword`
+# survived in rotate-screen and theme-toggle.
 set -uo pipefail
 
 root=${1:-.}
@@ -9,7 +14,8 @@ status=0
 mapfile -t files < <(
   find "$root" \
     \( -name .git -o -name result -o -path '*/node_modules' \) -prune -o \
-    -type f \( -name '*.nix' -o -name '*.sh' -o -name '*.lua' -o -name '*.conf' -o -name '*.py' \) \
+    -type f \( -name '*.nix' -o -name '*.sh' -o -name '*.lua' -o -name '*.conf' -o -name '*.py' \
+               -o -path '*/scripts/*' \) \
     -print | sort
 )
 

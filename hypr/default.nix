@@ -175,6 +175,28 @@ in {
     withUWSM = true;
   };
 
+  # nixpkgs pins iio-hyprland at a Feb 2026 commit that rotates the screen with
+  # `hyprctl keyword monitor`. The Lua parser rejects that outright -- every
+  # orientation change just printed "keyword can't work with non-legacy
+  # parsers. Use eval." and nothing moved, which is how auto-rotate died in the
+  # hyprlang -> Lua migration. Upstream c7ac3c0 switched to `hyprctl eval` with
+  # hl.monitor()/hl.config(); this is master as of 2026-09-07. An overlay rather
+  # than a let-binding because hosts/harry restarts the binary from
+  # resumeCommands and has to get the same build.
+  nixpkgs.overlays = [
+    (_final: prev: {
+      iio-hyprland = prev.iio-hyprland.overrideAttrs {
+        version = "0-unstable-2026-09-07";
+        src = prev.fetchFromGitHub {
+          owner = "JeanSchoeller";
+          repo = "iio-hyprland";
+          rev = "8f562190a057c0b2b18dc703041da1a4a447a2a6";
+          hash = "sha256-RrknSGqeQH5vGnOnhoj13/tQ1AD07oz+xGMcvAnPkvc=";
+        };
+      };
+    })
+  ];
+
   programs.steam.enable = true;
 
   xdg.portal = {
