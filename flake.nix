@@ -33,9 +33,12 @@
       url = "github:gammons/slk/v0.61.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Chess database (Nonnabase), from my fork of TonyRotella/tabiya. Private, hence git+ssh.
+    # No nixpkgs follows: this pin has no electron_45.
+    nonnabase.url = "git+ssh://git@github.com/lakinwecker/nonnabase?ref=master";
   };
 
-  outputs = { self, nixpkgs, nixpkgs-claude, nixpkgs-firefox, devenv, golem, slk, nixos-hardware, disko, hyprgrass-src, hypr-dynamic-cursors-src, hyprexpo-src, ... }:
+  outputs = { self, nixpkgs, nixpkgs-claude, nixpkgs-firefox, devenv, golem, slk, nonnabase, nixos-hardware, disko, hyprgrass-src, hypr-dynamic-cursors-src, hyprexpo-src, ... }:
   let
     machines = import ./machines.nix;
 
@@ -63,6 +66,14 @@
       ];
     };
 
+    nonnabaseOverlay = { ... }: {
+      nixpkgs.overlays = [
+        (_final: prev: {
+          nonnabase = nonnabase.packages.${prev.stdenv.hostPlatform.system}.nonnabase;
+        })
+      ];
+    };
+
     claudeOverlay = { ... }: {
       nixpkgs.overlays = [
         (_final: prev: {
@@ -84,7 +95,7 @@
       ];
     };
 
-    commonModules = [ ./common devenvOverlay claudeOverlay golemOverlay slkOverlay firefoxOverlay ];
+    commonModules = [ ./common devenvOverlay claudeOverlay golemOverlay slkOverlay nonnabaseOverlay firefoxOverlay ];
     desktopModule = { hyprland = ./hypr; xfce = ./xfce; gnome = ./gnome; };
 
     mkHostModules = name: m:

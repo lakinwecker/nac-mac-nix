@@ -552,6 +552,41 @@
         "type": "github"
       }
     },
+    "nixpkgs_6": {
+      "locked": {
+        "lastModified": 1798271609,
+        "narHash": "sha256-RyqXT19cGiIB62mtaHsO+FqelbvC+LbF0q211xQyCxY=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "08188e72276848880a783b2a36619fe3766f3173",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nonnabase": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_6"
+      },
+      "locked": {
+        "lastModified": 1798508118,
+        "narHash": "sha256-qpCexdDf+vVU917riMaLvS8xaMx58fJrTCmRK7cxwDA=",
+        "ref": "master",
+        "rev": "b8d196c9ed506b46b837b39af40edb2a92c52618",
+        "revCount": 4672,
+        "type": "git",
+        "url": "ssh://git@github.com/lakinwecker/nonnabase"
+      },
+      "original": {
+        "ref": "master",
+        "type": "git",
+        "url": "ssh://git@github.com/lakinwecker/nonnabase"
+      }
+    },
     "root": {
       "inputs": {
         "devenv": "devenv",
@@ -564,6 +599,7 @@
         "nixpkgs": "nixpkgs_5",
         "nixpkgs-claude": "nixpkgs-claude",
         "nixpkgs-firefox": "nixpkgs-firefox",
+        "nonnabase": "nonnabase",
         "slk": "slk"
       }
     },
