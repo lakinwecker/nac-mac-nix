@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# claude with no route to ssh-agent or gpg-agent. Args pass through to claude.
+set -euo pipefail
+
+rt=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+
+# $rt holds both agent sockets, plus the session bus, systemd, hyprland and
+# zellij sockets, each of which can run a command outside the sandbox. /tmp
+# holds forwarded agents (ssh -A) and X11. A fresh /proc stops /proc/<pid>/root
+# from reaching the host's mounts.
+args=(
+  --dev-bind / /
+  --unshare-pid --proc /proc
+  --tmpfs "$rt"
+  --tmpfs /tmp
+  --unsetenv SSH_AUTH_SOCK
+  --die-with-parent
+)
+# Keys on disk, in case any lack a passphrase.
+for dir in "$HOME/.ssh" "$HOME/.gnupg"; do
+  if [ -d "$dir" ]; then
+    args+=(--tmpfs "$dir")
+  fi
+done
+# docker group is root.
+if [ -S /run/docker.sock ]; then
+  args+=(--ro-bind /dev/null /run/docker.sock)
+fi
+
+exec bwrap "${args[@]}" -- claude "$@"

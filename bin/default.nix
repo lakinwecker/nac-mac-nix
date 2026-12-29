@@ -16,6 +16,7 @@ let
     "battery"
     "ssh-agent-work"
     "ssh-agent-all"
+    "claude-noagent"
     "theme-toggle"
     "toggle-keeb"
     "rotate-screen"
@@ -36,8 +37,8 @@ let
     destination = "/bin/${name}";
   };
 in {
-  # The pony* wrappers shell out to ponysay.
-  environment.systemPackages = with pkgs; [ ponysay ] ++ map mkScript scripts;
+  # The pony* wrappers shell out to ponysay; claude-noagent to bwrap.
+  environment.systemPackages = with pkgs; [ ponysay bubblewrap ] ++ map mkScript scripts;
 
   system.activationScripts.userBinCleanup = {
     deps = [ "users" ];
