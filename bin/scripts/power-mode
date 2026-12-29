@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Switch roach between the anti-stutter tuning and the low-power tuning.
-# Usage: power-mode performance | powersave | cpu [pct] | fan <cmd> | status [--with-reloads]
+# Usage: power-mode performance | powersave | cpu [pct] | fan <cmd> | game [on|off] | status [--with-reloads]
 # i915.enable_psr and rtw89's disable_ps_mode/disable_aspm_l1* can't be changed
 # at runtime at all; the boot specialisation handles those.
 set -euo pipefail
@@ -270,6 +270,43 @@ fan_cmd() {
   fan_show
 }
 
+# --- game ---------------------------------------------------------------------
+# Quiet gaming on AC: TLP's battery CPU settings (powersave, EPP power, no
+# turbo, 40% cap) plus asusd's Quiet profile, which TLP can't set itself (its
+# "low-power" write fails here). `tlp bat` is TLP's manual mode, so plugging or
+# unplugging is ignored until `game off` runs `tlp start`.
+on_ac() {
+  local ps
+  for ps in /sys/class/power_supply/*; do
+    [ "$(cat "$ps/type" 2>/dev/null)" = Mains ] || continue
+    [ "$(cat "$ps/online" 2>/dev/null)" = 1 ] && return 0
+  done
+  return 1
+}
+
+game_cmd() {
+  local profile
+  command -v asusctl >/dev/null 2>&1 || { echo "asusctl not found" >&2; return 1; }
+  case "$1" in
+    on)
+      echo "power-mode: game on"
+      priv tlp bat
+      profile=quiet
+      ;;
+    off)
+      echo "power-mode: game off"
+      priv tlp start
+      if on_ac; then profile="$(fan_profiles ac)"; else profile="$(fan_profiles bat)"; fi
+      ;;
+    *) echo "Usage: power-mode game [on|off]" >&2; return 1 ;;
+  esac
+  [ -n "$profile" ] || { echo "could not read the asusd profile" >&2; return 1; }
+  asusctl profile set "${profile^}"
+  printf 'cpu max_perf_pct      : %s\n' "$(cat "$MAX_PERF" 2>/dev/null || echo n/a)"
+  printf 'cpu turbo disabled    : %s\n' "$(cat /sys/devices/system/cpu/intel_pstate/no_turbo 2>/dev/null || echo n/a)"
+  printf 'platform_profile      : %s\n' "$(cat /sys/firmware/acpi/platform_profile 2>/dev/null || echo n/a)"
+}
+
 hid_autosuspend() {
   local val="$1" iface parent
   for iface in /sys/bus/usb/devices/*:*; do
@@ -309,6 +346,10 @@ case "$MODE" in
     fan_cmd "${2:-show}" "${3:-}" "${4:-}"
     ;;
 
+  game)
+    game_cmd "${2:-on}"
+    ;;
+
   status)
     dev="$(wifi_dev || true)"
     printf 'cpu max_perf_pct      : %s\n' "$(cat "$MAX_PERF" 2>/dev/null || echo n/a)"
@@ -339,7 +380,7 @@ case "$MODE" in
     ;;
 
   *)
-    echo "Usage: power-mode performance|powersave|cpu [pct]|fan [subcmd]|status [--with-reloads]" >&2
+    echo "Usage: power-mode performance|powersave|cpu [pct]|fan [subcmd]|game [on|off]|status [--with-reloads]" >&2
     fan_usage
     exit 1
     ;;
