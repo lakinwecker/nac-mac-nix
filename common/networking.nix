@@ -1,4 +1,4 @@
-{ lib, pkgs, username, lanMouseCaptureBackend ? null, ... }:
+{ config, lib, pkgs, username, lanMouseCaptureBackend ? null, ... }:
 {
   networking.networkmanager.enable = true;
 
@@ -27,8 +27,15 @@
 
   networking.stevenblack = {
     enable = true;
-    block = [ "fakenews" "gambling" "porn" "social" ];
+    block = [ "fakenews" "gambling" "porn" ];
   };
+  # social minus LinkedIn and Twitch; the module's whitelist would also unblock their ad trackers.
+  networking.hostFiles = [
+    (pkgs.runCommand "stevenblack-social-filtered" { } ''
+      grep -viE 'linkedin|licdn|lnkd|twitch|ttvnw|jtvnw' \
+        ${lib.getOutput "social" config.networking.stevenblack.package}/hosts > $out
+    '')
+  ];
 
   networking.firewall.allowedTCPPorts = [ 4343 ];        # lan-mouse
   networking.firewall.allowedUDPPorts = [ 4343 4242 ];   # lan-mouse + nebula
